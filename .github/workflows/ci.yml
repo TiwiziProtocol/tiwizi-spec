@@ -1,0 +1,39 @@
+name: Specification checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  frozen-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Frozen v0.1 artifacts are byte-identical to the accepted baseline
+        run: shasum -a 256 -c FROZEN_ARTIFACTS.sha256
+      - name: Every JSON and JSON-LD file parses
+        run: |
+          find . -path ./.git -prune -o \( -name '*.json' -o -name '*.jsonld' \) -type f -print0 |
+            xargs -0 -n1 python3 -m json.tool --no-ensure-ascii > /dev/null
+      - name: Internal Markdown links
+        run: node scripts/check-markdown-links.mjs
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out (git only; the organisation allows no third-party actions)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch -q --no-tags origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: gitleaks 8.24.3 (pinned, checksum-verified)
+        run: bash .github/ci/tools.sh gitleaks
+      - name: Secret scan of the full history
+        run: gitleaks git --redact --exit-code 1

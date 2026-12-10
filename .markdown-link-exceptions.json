@@ -1,0 +1,7 @@
+[
+  {
+    "file": "v0.1/specification.md",
+    "target": "../../CAPABILITY_MATRIX.md",
+    "reason": "Frozen v0.1 file, kept byte-identical (see FROZEN_ARTIFACTS.sha256). The status notice links to CAPABILITY_MATRIX.md, which stayed in the private archive of the development repository."
+  }
+]
